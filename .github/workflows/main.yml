@@ -1,5 +1,5 @@
 
-name: Build Chetmohol APK
+name: Check Chetmohol ZIP
 
 on:
   workflow_dispatch:
@@ -8,42 +8,21 @@ on:
       - main
 
 jobs:
-  build:
+  inspect:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Extract project ZIP
-        run: |
-          mkdir -p project
-          unzip -o chetmohol-dec-6-2026-4-17-55-am.zip -d project
-          find project -name gradlew -type f
-
-      - name: Build APK
-        run: |
-          GRADLEW=$(find project -name gradlew -type f | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "ERROR: gradlew not found in ZIP"
-            exit 1
-          fi
-          cd "$(dirname "$GRADLEW")"
-          chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Chetmohol-APK
-          path: project/**/build/outputs/apk/debug/*.apk  
-      - name: Check ZIP contents
+      - name: Inspect ZIP contents
         run: |
           echo "=== ZIP FILE LIST ==="
           unzip -Z1 chetmohol-dec-6-2026-4-17-55-am.zip | head -100
+
+          echo "=== EXTRACT ZIP ==="
+          mkdir -p project
+          unzip -o chetmohol-dec-6-2026-4-17-55-am.zip -d project
+
+          echo "=== GRADLE FILES ==="
+          find project -type f \( -name 'gradlew' -o -name 'settings.gradle' -o -name 'settings.gradle.kts' -o -name 'build.gradle' -o -name 'build.gradle.kts' \) -print
