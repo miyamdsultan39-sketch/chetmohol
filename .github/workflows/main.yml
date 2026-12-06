@@ -42,4 +42,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Chetmohol-APK
-          path: project/**/build/outputs/apk/debug/*.apk
+          path: project/**/build/outputs/apk/debug/*.apk          
+      - name: Check ZIP contents
+        run: |
+          echo "=== ZIP FILE LIST ==="
+          unzip -Z1 chetmohol-dec-6-2026-4-17-55-am.zip | head -100
+          echo "=== PROJECT FILES ==="
+          find project -maxdepth 5 -type f | head -100
+
