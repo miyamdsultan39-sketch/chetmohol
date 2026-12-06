@@ -1,5 +1,5 @@
 
-name: Check Chetmohol ZIP
+name: Build Chetmohol APK
 
 on:
   workflow_dispatch:
@@ -8,21 +8,51 @@ on:
       - main
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inspect ZIP contents
+      - name: Extract Android project
         run: |
-          echo "=== ZIP FILE LIST ==="
-          unzip -Z1 chetmohol-dec-6-2026-4-17-55-am.zip | head -100
-
-          echo "=== EXTRACT ZIP ==="
           mkdir -p project
           unzip -o chetmohol-dec-6-2026-4-17-55-am.zip -d project
 
-          echo "=== GRADLE FILES ==="
-          find project -type f \( -name 'gradlew' -o -name 'settings.gradle' -o -name 'settings.gradle.kts' -o -name 'build.gradle' -o -name 'build.gradle.kts' \) -print
+      - name: Read Gradle version
+        id: gradle
+        run: |
+          FILE="project/gradle/wrapper/gradle-wrapper.properties"
+          VERSION=$(grep -oE 'gradle-[0-9]+(\.[0-9]+)*-bin.zip' "$FILE" | head -1 | sed 's/gradle-//;s/-bin.zip//')
+          if [ -z "$VERSION" ]; then
+            echo "Gradle version not found"
+            cat "$FILE"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.gradle.outputs.version }}
+
+      - name: Build APK
+        working-directory: project
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Chetmohol-APK
+          path: project/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
